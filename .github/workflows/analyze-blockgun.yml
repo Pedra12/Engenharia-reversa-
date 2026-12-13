@@ -282,8 +282,10 @@ jobs:
               if name not in html:
                   raise SystemExit("HTML entry point does not reference "+name)
           js=(root/"index.js").read_text(encoding="utf-8",errors="ignore")
-          if "index.wasm" not in js:
-              raise SystemExit("Web loader does not reference index.wasm")
+          # Godot builds the WASM filename from the executable name at runtime;
+          # the loader therefore need not contain the literal string "index.wasm".
+          if ".wasm" not in js and "wasm" not in js.lower():
+              raise SystemExit("Web loader does not contain a WebAssembly loader reference")
           for p in root.iterdir():
               if p.is_file() and p.stat().st_size==0:
                   raise SystemExit("Empty exported file: "+p.name)
