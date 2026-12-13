@@ -21,6 +21,7 @@ on:
       - "tools/extract_forest_spawn_points.py"
       - "tools/extract_forest_navmesh.py"
       - "tools/map_quality_audit.py"
+      - "tools/build_godot_all_maps.py"
       - "combat/**"
   workflow_dispatch:
 
@@ -250,6 +251,54 @@ jobs:
         with:
           name: BlockGun-Floresta-Combat-APK
           path: godot_project/build/BlockGunFlorestaCombat.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Export and validate Godot Web build
+        shell: bash
+        run: |
+          set -euo pipefail
+          WEB_TEMPLATE="$HOME/.local/share/godot/export_templates/4.4.1.stable/web_nothreads_release.zip"
+          if [ ! -s "$WEB_TEMPLATE" ]; then
+            echo "Godot single-threaded Web export template is missing: $WEB_TEMPLATE"
+            find "$HOME/.local/share/godot/export_templates/4.4.1.stable" -maxdepth 1 -type f -printf '%f\\n' | sort
+            exit 1
+          fi
+          mkdir -p godot_project/build/web
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path godot_project --export-release "Web" "$GITHUB_WORKSPACE/godot_project/build/web/index.html" 2>&1 | tee /tmp/web-export.log
+          if grep -Eq "SCRIPT ERROR:|Parse Error:|Failed loading resource|ERROR:" /tmp/web-export.log; then
+            echo "Godot Web export reported resource or script errors."
+            exit 1
+          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, sys
+          root=Path("godot_project/build/web")
+          required=["index.html","index.js","index.wasm","index.pck"]
+          missing=[name for name in required if not (root/name).is_file() or (root/name).stat().st_size==0]
+          if missing:
+              raise SystemExit("Missing or empty Web export files: "+", ".join(missing))
+          html=(root/"index.html").read_text(encoding="utf-8")
+          for name in ("index.js","index.pck"):
+              if name not in html:
+                  raise SystemExit("HTML entry point does not reference "+name)
+          js=(root/"index.js").read_text(encoding="utf-8",errors="ignore")
+          if "index.wasm" not in js:
+              raise SystemExit("Web loader does not reference index.wasm")
+          for p in root.iterdir():
+              if p.is_file() and p.stat().st_size==0:
+                  raise SystemExit("Empty exported file: "+p.name)
+          print("BLOCKGUN_WEB_EXPORT_FILES_OK")
+          for p in sorted(root.iterdir()):
+              if p.is_file(): print(f"{p.name}: {p.stat().st_size} bytes")
+          PY
+          (cd godot_project/build/web && zip -qr "$GITHUB_WORKSPACE/BlockGun-Web-HTML5.zip" .)
+          test -s BlockGun-Web-HTML5.zip
+          unzip -t BlockGun-Web-HTML5.zip | tail -n 2
+      - name: Upload playable HTML5 web build
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlockGun-Web-HTML5
+          path: BlockGun-Web-HTML5.zip
           if-no-files-found: error
           retention-days: 30
       - name: Publish summary
