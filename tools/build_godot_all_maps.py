@@ -471,6 +471,9 @@ package/signed=true
 package/app_category=2
 screen/immersive_mode=true
 """,encoding="utf-8")
+    # Web export: Godot Web builds are a coordinated HTML/JS/WASM/PCK set.
+    # Keep JSON manifests in the PCK because runtime map and spawn loaders use FileAccess.
+    (PROJECT/"export_presets.cfg").write_text((PROJECT/"export_presets.cfg").read_text(encoding="utf-8")+'''\n\n[preset.1]\nname="Web"\nplatform="Web"\nrunnable=true\ndedicated_server=false\ncustom_features=""\nexport_filter="all_resources"\ninclude_filter="*.json"\nexclude_filter="reference/*"\nexport_path="build/web/index.html"\nencryption_include_filters=""\nencryption_exclude_filters=""\nencrypt_pck=false\nencrypt_directory=false\n\n[preset.1.options]\ncustom_template/debug=""\ncustom_template/release=""\nvariant/extensions_support=false\nvariant/thread_support=false\nvram_texture_compression/for_desktop=false\nvram_texture_compression/for_mobile=false\nhtml/export_icon=true\nhtml/custom_html_shell=""\nhtml/head_include=""\nhtml/canvas_resize_policy=2\nhtml/focus_canvas_on_start=true\nhtml/experimental_virtual_keyboard=true\nprogressive_web_app/enabled=true\nprogressive_web_app/ensure_cross_origin_isolation_headers=false\nprogressive_web_app/offline_page=""\nprogressive_web_app/display=1\nprogressive_web_app/orientation=1\nprogressive_web_app/icon_144x144=""\nprogressive_web_app/icon_180x180=""\nprogressive_web_app/icon_512x512=""\nprogressive_web_app/background_color=Color(0.055, 0.075, 0.095, 1)\n''',encoding="utf-8")
     (PROJECT/"main.tscn").write_text('[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://main.gd" id="1"]\n\n[node name="BlockGunMaps" type="Node3D"]\nscript = ExtResource("1")\n',encoding="utf-8")
     gd=r'''extends Node3D
 const MAPS=["lvl_baghdad","lvl_assault","lvl_middle_east","lvl_resort","lvl_forest","lvl_house","lvl_india","lvl_rome","lvl_deluxe_fest"]
